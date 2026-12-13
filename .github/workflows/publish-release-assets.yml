@@ -1,0 +1,27 @@
+name: Publish Upcord artifacts
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Verify all Maven modules
+        run: mvn --batch-mode --no-transfer-progress clean verify
+      - name: Attach module jars
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          find . -path '*/target/*.jar' -not -name '*-sources.jar' -not -name '*-javadoc.jar' -print0 | xargs -0 -r gh release upload "$GITHUB_REF_NAME" --clobber
